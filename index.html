@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Burger - Isla Burger</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #111; color: #f0f0f0; font-family: Georgia, serif; }
+    button { font-family: Georgia, serif; }
+    input { font-family: Georgia, serif; outline: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18",
+        "react-dom/client": "https://esm.sh/react-dom@18/client",
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import React, { useState, useEffect } from "react";
+    import { createRoot } from "react-dom/client";
+    import { initializeApp } from "firebase/app";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, orderBy } from "firebase/firestore";
+
+    const h = React.createElement;
+
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyChefT7O--5iZNmMWIum_NVUHW6ij8rt5Q",
+      authDomain: "isla-burger-d9239.firebaseapp.com",
+      projectId: "isla-burger-d9239",
+      storageBucket: "isla-burger-d9239.firebasestorage.app",
+      messagingSenderId: "160689171861",
+      appId: "1:160689171861:web:1931d8567437e4ff965a9c",
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getFirestore(firebaseApp);
+
+    const MENU = [
+      { id: 1, name: "Mini Sencilla", tag: "La Clásica", desc: "Carne · Queso · Lechuga · Tomate · Mostaza · Salsa Tártara", emoji: "🍔", color: "#e8a020" },
+      { id: 2, name: "Mini Tocineta", tag: "La Favorita", desc: "Carne · Queso · Lechuga · Tomate · Mostaza · Salsa Tártara · Tocineta", emoji: "🥓", color: "#c0392b" },
+      { id: 3, name: "Mini Tocineta Caramelizada", tag: "La Especial", desc: "Carne · Queso · Lechuga · Tomate · Mostaza · Salsa Tártara · Tocineta · Cebolla Caramelizada", emoji: "🧅", color: "#8e44ad" },
+    ];
+
+    const BREADS = [
+      { id: "sesamo", label: "Pan Sésamo", emoji: "⚪" },
+      { id: "artesanal", label: "Pan Artesanal", emoji: "🍞" },
+    ];
+
+    const EXTRAS = [
+      { id: "extra_queso", label: "Extra Queso" },
+      { id: "extra_tocineta", label: "Extra Tocineta" },
+    ];
+
+    const METHODS = [
+      { id: "nequi", label: "Nequi", color: "#8b2fc9", bg: "linear-gradient(135deg,#5c0d98,#8b2fc9)", emoji: "📱" },
+      { id: "daviplata", label: "Daviplata", color: "#e53935", bg: "linear-gradient(135deg,#b71c1c,#e53935)", emoji: "💳" },
+      { id: "efectivo", label: "Efectivo", color: "#2e7d32", bg: "linear-gradient(135deg,#1b5e20,#388e3c)", emoji: "💵" },
+    ];
+
+    const KITCHEN_CODE = "BURGER2025";
+
+    const S = {
+      root: { minHeight: "100vh", background: "#111", color: "#f0f0f0" },
+      startBox: { maxWidth: 380, margin: "0 auto", padding: "60px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 },
+      header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 18px", background: "#181818", borderBottom: "2px solid #e8a020", position: "sticky", top: 0, zIndex: 100 },
+      logoTitle: { fontSize: 16, fontWeight: 700, color: "#e8a020" },
+      logoSub: { fontSize: 10, color: "#666", letterSpacing: 1.5, textTransform: "uppercase" },
+      navBtn: { background: "transparent", border: "1px solid #444", color: "#aaa", padding: "7px 13px", borderRadius: 8, cursor: "pointer", fontSize: 13 },
+      main: { padding: "20px 14px", maxWidth: 660, margin: "0 auto" },
+      title: { fontSize: 20, fontWeight: 700, color: "#e8a020", marginBottom: 18, textAlign: "center" },
+      grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 14 },
+      card: { background: "#1e1e1e", border: "2px solid #333", borderRadius: 14, padding: 14, cursor: "pointer", textAlign: "center", display: "flex", flexDirection: "column", gap: 7, width: "100%" },
+      panel: { background: "#1a1a1a", borderRadius: 18, padding: 20, maxWidth: 420, margin: "0 auto", display: "flex", flexDirection: "column", gap: 14 },
+      cta: { background: "#e8a020", color: "#111", border: "none", borderRadius: 11, padding: "12px 18px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%" },
+      label: { fontSize: 11, fontWeight: 700, color: "#e8a020", textTransform: "uppercase", letterSpacing: 1 },
+      chip: { background: "#2a2a2a", border: "2px solid #444", color: "#ccc", padding: "7px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, flex: 1 },
+      chipOn: { borderColor: "#e8a020", color: "#e8a020", background: "#2e2800" },
+      extraRow: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "#222", borderRadius: 10, cursor: "pointer", border: "2px solid transparent" },
+      extraOn: { border: "2px solid #e8a020", background: "#2e2800" },
+      receipt: { background: "#222", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 7 },
+      methodBtn: { flex: 1, background: "#1e1e1e", border: "2px solid", borderRadius: 12, padding: "12px 6px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 },
+      input: { width: "100%", background: "#1e1e1e", border: "2px solid #333", color: "#f0f0f0", borderRadius: 10, padding: "10px 14px", fontSize: 14, boxSizing: "border-box" },
+      kitchenCard: { background: "#1e1e1e", borderRadius: 14, padding: 16, marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 },
+      sectionLabel: { fontWeight: 700, fontSize: 13, marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 },
+    };
+
+    function FakeQR({ size, seed }) {
+      const modules = 21;
+      const cell = size / modules;
+      function rand(r, c) { const v = Math.sin(seed*9301+r*49297+c*233)*100000; return (v-Math.floor(v))>0.48; }
+      function fp(r, c) {
+        if (r<7&&c<7) { if(r===0||r===6||c===0||c===6) return true; if(r>=2&&r<=4&&c>=2&&c<=4) return true; return false; }
+        if (r<7&&c>=modules-7) { const lc=c-(modules-7); if(r===0||r===6||lc===0||lc===6) return true; if(r>=2&&r<=4&&lc>=2&&lc<=4) return true; return false; }
+        if (r>=modules-7&&c<7) { const lr=r-(modules-7); if(lr===0||lr===6||c===0||c===6) return true; if(lr>=2&&lr<=4&&c>=2&&c<=4) return true; return false; }
+        return null;
+      }
+      const rects = [];
+      for (let r=0;r<modules;r++) for(let c=0;c<modules;c++) {
+        const f=fp(r,c); const dark=f!==null?f:rand(r,c);
+        rects.push(h("rect",{key:`${r}-${c}`,x:c*cell,y:r*cell,width:cell,height:cell,fill:dark?"#1a0a2e":"white"}));
+      }
+      return h("svg",{width:size,height:size,viewBox:`0 0 ${size} ${size}`,style:{display:"block",borderRadius:6}},
+        h("rect",{width:size,height:size,fill:"white"}), ...rects);
+    }
+
+    function KitchenCard({ o, onAction, actionLabel, actionColor }) {
+      const bc = o.status==="pagado"?"#e8a020":o.status==="preparando"?"#2980b9":"#27ae60";
+      const sl = o.status==="pagado"?"💳 Pagado":o.status==="preparando"?"🔥 Preparando":"✅ Listo";
+      return h("div",{style:{...S.kitchenCard,border:`2px solid ${bc}`,opacity:o.status==="listo"?0.55:1}},
+        h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
+          h("span",{style:{fontWeight:700,fontSize:15}},"🕐 "+o.time),
+          h("span",{style:{background:bc,color:"#fff",borderRadius:20,padding:"3px 10px",fontSize:11,fontWeight:700}},sl)
+        ),
+        h("div",{style:{fontSize:19,fontWeight:700}},o.burger.emoji+" "+o.burger.name),
+        h("div",{style:{fontSize:13,color:"#aaa"}},
+          "🍞 "+o.bread,
+          o.extras?.length>0 && h("div",{style:{marginTop:4}},
+            ...o.extras.map((e,i)=>h("span",{key:i,style:{background:"#2a2a2a",borderRadius:6,padding:"2px 8px",fontSize:11,marginRight:4}},"+ "+e))
+          )
+        ),
+        onAction && h("button",{style:{background:actionColor,border:"none",color:"#fff",padding:"10px 18px",borderRadius:10,cursor:"pointer",fontWeight:700,fontSize:14,width:"100%",marginTop:4},onClick:onAction},actionLabel),
+        o.status==="listo" && h("span",{style:{color:"#27ae60",fontWeight:700}},"Entregado ✓")
+      );
+    }
+
+    function App() {
+      const [mode, setMode] = useState("start");
+      const [kitchenInput, setKitchenInput] = useState("");
+      const [kitchenError, setKitchenError] = useState(false);
+      const [view, setView] = useState("menu");
+      const [selectedBurger, setSelectedBurger] = useState(null);
+      const [selectedBread, setSelectedBread] = useState("sesamo");
+      const [selectedExtras, setSelectedExtras] = useState([]);
+      const [currentOrder, setCurrentOrder] = useState(null);
+      const [payMethod, setPayMethod] = useState(null);
+      const [waitingConfirm, setWaitingConfirm] = useState(false);
+      const [confirmed, setConfirmed] = useState(false);
+      const [dots, setDots] = useState(".");
+      const [orders, setOrders] = useState([]);
+      const [loadingOrders, setLoadingOrders] = useState(false);
+
+      useEffect(() => {
+        if (!waitingConfirm) return;
+        const t = setInterval(() => setDots(d => d.length>=3?".":d+"."), 600);
+        return () => clearInterval(t);
+      }, [waitingConfirm]);
+
+      useEffect(() => {
+        if (mode !== "kitchen") return;
+        setLoadingOrders(true);
+        const q = query(collection(db, "pedidos"), orderBy("createdAt", "desc"));
+        const unsub = onSnapshot(q, snap => {
+          setOrders(snap.docs.map(d => ({ firestoreId: d.id, ...d.data() })));
+          setLoadingOrders(false);
+        });
+        return () => unsub();
+      }, [mode]);
+
+      function enterKitchen() {
+        if (kitchenInput.trim().toUpperCase() === KITCHEN_CODE) { setMode("kitchen"); setKitchenError(false); }
+        else setKitchenError(true);
+      }
+
+      function selectBurger(b) { setSelectedBurger(b); setSelectedBread("sesamo"); setSelectedExtras([]); setView("customize"); }
+      function toggleExtra(id) { setSelectedExtras(prev => prev.includes(id)?prev.filter(e=>e!==id):[...prev,id]); }
+
+      function goToPay() {
+        setCurrentOrder({ burger: selectedBurger, bread: BREADS.find(b=>b.id===selectedBread), extras: selectedExtras.map(eid=>EXTRAS.find(e=>e.id===eid)), status: "esperando_pago", time: new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"}) });
+        setPayMethod(null); setWaitingConfirm(false); setConfirmed(false); setView("pay");
+      }
+
+      function chooseMethod(m) { setPayMethod(m); setWaitingConfirm(true); setConfirmed(false); }
+
+      async function confirmPayment() {
+        try {
+          await addDoc(collection(db,"pedidos"), {
+            burger: { name: currentOrder.burger.name, emoji: currentOrder.burger.emoji },
+            bread: currentOrder.bread.label,
+            extras: currentOrder.extras.map(e=>e.label),
+            status: "pagado",
+            time: currentOrder.time,
+            createdAt: Date.now(),
+          });
+          setWaitingConfirm(false); setConfirmed(true);
+          setTimeout(() => setView("confirm"), 900);
+        } catch(e) { alert("Error: "+e.message); }
+      }
+
+      async function updateOrderStatus(fid, status) { await updateDoc(doc(db,"pedidos",fid),{status}); }
+
+      function newOrder() { setSelectedBurger(null); setSelectedExtras([]); setCurrentOrder(null); setPayMethod(null); setWaitingConfirm(false); setConfirmed(false); setView("menu"); }
+
+      // START
+      if (mode==="start") return h("div",{style:S.root},
+        h("div",{style:S.startBox},
+          h("div",{style:{fontSize:64}},"🍔"),
+          h("div",{style:{fontSize:26,fontWeight:700,color:"#e8a020"}},"Mini Burger"),
+          h("div",{style:{fontSize:12,color:"#666",letterSpacing:2,textTransform:"uppercase"}},"Isla Burger · SENA 11-2"),
+          h("button",{style:{...S.cta,marginTop:16},onClick:()=>setMode("client")},"🧾 Hacer un pedido"),
+          h("div",{style:{marginTop:24,width:"100%"}},
+            h("div",{style:{...S.label,marginBottom:8}},"Acceso cocina"),
+            h("input",{style:{...S.input,borderColor:kitchenError?"#e53935":"#333"},type:"password",placeholder:"Código de cocina",value:kitchenInput,onChange:e=>{setKitchenInput(e.target.value);setKitchenError(false);},onKeyDown:e=>e.key==="Enter"&&enterKitchen()}),
+            kitchenError&&h("div",{style:{color:"#e53935",fontSize:12,marginTop:4}},"Código incorrecto"),
+            h("button",{style:{...S.cta,background:"#1e3a5f",marginTop:8},onClick:enterKitchen},"🍳 Entrar a cocina")
+          )
+        )
+      );
+
+      // KITCHEN
+      if (mode==="kitchen") {
+        const pending=orders.filter(o=>o.status==="pagado");
+        const preparing=orders.filter(o=>o.status==="preparando");
+        const done=orders.filter(o=>o.status==="listo");
+        return h("div",{style:S.root},
+          h("header",{style:S.header},
+            h("div",{style:{display:"flex",alignItems:"center",gap:10}},
+              h("span",{style:{fontSize:24}},"🍳"),
+              h("div",null,
+                h("div",{style:S.logoTitle},"Cocina · Mini Burger"),
+                h("div",{style:S.logoSub},"Pedidos en tiempo real")
+              )
+            ),
+            h("button",{style:S.navBtn,onClick:()=>setMode("start")},"← Salir")
+          ),
+          h("main",{style:S.main},
+            loadingOrders&&h("div",{style:{textAlign:"center",color:"#555",padding:40}},"Cargando pedidos..."),
+            pending.length>0&&h("div",{style:{marginBottom:24}},
+              h("div",{style:{...S.sectionLabel,color:"#e8a020"}},`🔔 Nuevos pedidos (${pending.length})`),
+              ...pending.map(o=>h(KitchenCard,{key:o.firestoreId,o,onAction:()=>updateOrderStatus(o.firestoreId,"preparando"),actionLabel:"🔥 Empezar a preparar",actionColor:"#2980b9"}))
+            ),
+            preparing.length>0&&h("div",{style:{marginBottom:24}},
+              h("div",{style:{...S.sectionLabel,color:"#2980b9"}},`🔥 Preparando (${preparing.length})`),
+              ...preparing.map(o=>h(KitchenCard,{key:o.firestoreId,o,onAction:()=>updateOrderStatus(o.firestoreId,"listo"),actionLabel:"✅ Marcar como listo",actionColor:"#27ae60"}))
+            ),
+            done.length>0&&h("div",{style:{opacity:0.5}},
+              h("div",{style:{...S.sectionLabel,color:"#27ae60"}},`✅ Listos (${done.length})`),
+              ...done.map(o=>h(KitchenCard,{key:o.firestoreId,o}))
+            ),
+            !loadingOrders&&orders.length===0&&h("div",{style:{textAlign:"center",color:"#444",padding:60,fontSize:15}},
+              "Sin pedidos aún...",h("br"),h("span",{style:{fontSize:12,color:"#333"}},"Los pedidos aparecen aquí automáticamente cuando se pague")
+            )
+          )
+        );
+      }
+
+      // CLIENT
+      return h("div",{style:S.root},
+        h("header",{style:S.header},
+          h("div",{style:{display:"flex",alignItems:"center",gap:10}},
+            h("span",{style:{fontSize:24}},"🍔"),
+            h("div",null,h("div",{style:S.logoTitle},"Mini Burger"),h("div",{style:S.logoSub},"SENA · 11-2"))
+          ),
+          h("button",{style:S.navBtn,onClick:()=>setMode("start")},"← Inicio")
+        ),
+        h("main",{style:S.main},
+          // MENU
+          view==="menu"&&h("div",null,
+            h("div",{style:S.title},"¿Qué vas a querer hoy? 🍔"),
+            h("div",{style:S.grid},
+              ...MENU.map(b=>h("button",{key:b.id,style:{...S.card,borderColor:b.color+"55"},onClick:()=>selectBurger(b)},
+                h("div",{style:{fontSize:40,background:b.color+"22",borderRadius:10,padding:"8px 0"}},b.emoji),
+                h("div",{style:{fontWeight:700,fontSize:13}},b.name),
+                h("div",{style:{fontSize:10,color:"#777"}},b.tag),
+                h("div",{style:{fontWeight:700,color:b.color,fontSize:13}},"$ Por definir")
+              ))
+            )
+          ),
+          // CUSTOMIZE
+          view==="customize"&&selectedBurger&&h("div",{style:S.panel},
+            h("button",{style:{background:"transparent",border:"none",color:"#e8a020",cursor:"pointer",fontSize:13,textAlign:"left",padding:0},onClick:()=>setView("menu")},"← Volver"),
+            h("div",{style:{fontSize:48,textAlign:"center"}},selectedBurger.emoji),
+            h("div",{style:{fontSize:19,fontWeight:700,textAlign:"center"}},selectedBurger.name),
+            h("div",{style:{fontSize:12,color:"#aaa",textAlign:"center",lineHeight:1.6}},selectedBurger.desc),
+            h("div",{style:S.label},"Pan"),
+            h("div",{style:{display:"flex",gap:8}},
+              ...BREADS.map(br=>h("button",{key:br.id,style:{...S.chip,...(selectedBread===br.id?S.chipOn:{})},onClick:()=>setSelectedBread(br.id)},br.emoji+" "+br.label))
+            ),
+            h("div",{style:S.label},"Extras"),
+            ...EXTRAS.map(ex=>h("div",{key:ex.id,style:{...S.extraRow,...(selectedExtras.includes(ex.id)?S.extraOn:{})},onClick:()=>toggleExtra(ex.id)},
+              h("span",{style:{fontSize:18}},selectedExtras.includes(ex.id)?"✅":"⬜"),
+              h("span",{style:{flex:1,fontSize:14}},ex.label)
+            )),
+            h("button",{style:S.cta,onClick:goToPay},"Ir a pagar →")
+          ),
+          // PAY
+          view==="pay"&&currentOrder&&h("div",{style:S.panel},
+            h("div",{style:{fontSize:19,fontWeight:700,textAlign:"center"}},"Confirmar pedido"),
+            h("div",{style:S.receipt},
+              h("div",{style:{fontSize:15,fontWeight:700}},currentOrder.burger.emoji+" "+currentOrder.burger.name),
+              h("div",{style:{fontSize:12,color:"#777"}},"🍞 "+currentOrder.bread.label),
+              ...currentOrder.extras.map(ex=>h("div",{key:ex.id,style:{fontSize:12,color:"#aaa"}},"+ "+ex.label)),
+              h("div",{style:{borderTop:"1px dashed #444",paddingTop:8,fontWeight:700,color:"#e8a020"}},"$ Por definir")
+            ),
+            !payMethod&&h("div",null,
+              h("div",{style:{...S.label,marginBottom:8}},"¿Cómo vas a pagar?"),
+              h("div",{style:{display:"flex",gap:10}},
+                ...METHODS.map(m=>h("button",{key:m.id,style:{...S.methodBtn,borderColor:m.color+"99"},onClick:()=>chooseMethod(m)},
+                  h("span",{style:{fontSize:24}},m.emoji),
+                  h("span",{style:{fontSize:11,fontWeight:700,color:m.color}},m.label)
+                ))
+              )
+            ),
+            payMethod&&!confirmed&&h("div",{style:{background:"#1e1e1e",borderRadius:16,overflow:"hidden",border:"1px solid #2a2a2a"}},
+              h("div",{style:{background:payMethod.bg,padding:"12px 16px",display:"flex",alignItems:"center",gap:10}},
+                h("span",{style:{fontSize:22}},payMethod.emoji),
+                h("span",{style:{fontWeight:700,color:"white",fontSize:16}},payMethod.label),
+                h("span",{style:{marginLeft:"auto",color:"rgba(255,255,255,0.6)",fontSize:12}},"Pago QR")
+              ),
+              h("div",{style:{padding:20,textAlign:"center"}},
+                payMethod.id==="efectivo"
+                  ? h("div",null,h("div",{style:{fontSize:52}},"💵"),h("div",{style:{color:"#aaa",fontSize:13,marginTop:8}},"Entrega el efectivo al cajero"),h("div",{style:{color:"#555",fontSize:13,marginTop:14}},"Esperando confirmación"+dots))
+                  : h("div",null,
+                      h("div",{style:{color:"#666",fontSize:12,marginBottom:12}},"Escanea el código para pagar"),
+                      h("div",{style:{display:"inline-block",padding:10,background:"white",borderRadius:14,boxShadow:"0 6px 24px rgba(0,0,0,0.5)"}},h(FakeQR,{size:148,seed:Date.now()%1000+(payMethod.id==="nequi"?7:17)})),
+                      h("div",{style:{color:"#777",fontSize:12,marginTop:10}},"Mini Burger · "+currentOrder.burger.name),
+                      h("div",{style:{color:"#555",fontSize:13,marginTop:14}},"Esperando confirmación del cajero"+dots)
+                    )
+              ),
+              h("div",{style:{borderTop:"1px solid #2a2a2a",padding:16,background:"#161616"}},
+                h("div",{style:{fontSize:10,color:"#444",textAlign:"center",marginBottom:10,textTransform:"uppercase",letterSpacing:1.5}},"🔐 Cajero"),
+                h("button",{style:{...S.cta,background:"#27ae60"},onClick:confirmPayment},"✅ Confirmar pago recibido"),
+                h("button",{style:{...S.cta,background:"transparent",color:"#666",border:"1px solid #333",marginTop:8},onClick:()=>setPayMethod(null)},"← Cambiar método")
+              )
+            ),
+            confirmed&&h("div",{style:{textAlign:"center",padding:20,color:"#27ae60",fontWeight:700}},"✅ ¡Pago confirmado! Pasando a cocina...")
+          ),
+          // CONFIRM
+          view==="confirm"&&currentOrder&&h("div",{style:S.panel},
+            h("div",{style:{fontSize:60,textAlign:"center"}},"🎉"),
+            h("div",{style:{fontSize:19,fontWeight:700,textAlign:"center"}},"¡Pedido en cocina!"),
+            h("div",{style:{fontSize:13,color:"#aaa",textAlign:"center"}},"Pago confirmado. Espera tu número 🍔"),
+            h("div",{style:{...S.receipt,border:"2px dashed #e8a020",textAlign:"center",gap:6}},
+              h("div",{style:{fontSize:20}},currentOrder.burger.emoji+" "+currentOrder.burger.name),
+              h("div",{style:{fontSize:12,color:"#888"}},currentOrder.bread.label+(currentOrder.extras.length>0?" · "+currentOrder.extras.map(e=>e.label).join(", "):"")),
+              h("div",{style:{fontSize:10,color:"#444",marginTop:4,textTransform:"uppercase",letterSpacing:1}},"PAGADO ✓ · "+currentOrder.time)
+            ),
+            h("button",{style:S.cta,onClick:newOrder},"Hacer otro pedido")
+          )
+        )
+      );
+    }
+
+    createRoot(document.getElementById("root")).render(h(App, null));
+  </script>
+</body>
+</html>
